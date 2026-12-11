@@ -1068,9 +1068,10 @@ async function capBio(){
  await say('lara','Y... eso... es todo... por hoy. Lean... el capítulo... uno. Es... cortito. (Tiene 90 páginas.)');
 }
 async function capNilda(){
- await card('MIÉRCOLES · 16:00','Necesitás una constancia de alumno regular');
+ await card('MIÉRCOLES · 16:00','Necesitás justificar una ausencia');
  sc('noche',[['player',160]]);
- await say('narr','Hace una semana le escribiste a Nilda: "Hola Nilda, buen día 😊 quería consultar por la constancia..." ✓');
+ await say('narr','Faltaste un día porque tenías fiebre. Tenés el certificado médico y todo. Solo falta que Nilda lo reciba.');
+ await say('narr','Hace una semana le escribiste: "Hola Nilda, buen día 😊 quería justificar mi ausencia, tengo el certificado médico..." ✓');
  await say('narr','Día 2: ✓✓');
  await say('narr','Día 3: ✓✓ (visto)');
  await say('narr','Día 4: Nilda subió un estado tomando tereré. 🧉');
@@ -1078,12 +1079,13 @@ async function capNilda(){
  sc('pasillo',[['player',130]],'pasillo');
  await say('narr','Oficina de Trámites. En la puerta hay un post-it: "Vuelvo en 5 min". El post-it está amarillento. Tiene fecha de 2023.');
  add('bruno',40);
- await say('bruno','Tip: Nilda aparece unos segundos y desaparece. Hay que tener reflejos. Yo ya tengo mi constancia, obvio. 🙂');
+ await say('bruno','Tip: Nilda aparece unos segundos y desaparece. Hay que tener reflejos. Yo nunca falté, obvio. Ni con fiebre. 🙂');
  const r=await runMini(mgNilda());
  sc('pasillo',[['player',130],['nilda',228]],'pasillo');
- if(r){await say('nilda','Hola. Tu trámite fue recibido. La respuesta llega en 5 a 7 días hábiles... o 30. Depende.');
-  await say('player','¡Muchas gracias, Nilda!');await say('nilda','¿Gracias de qué? Ah, sí. Chau.');rm('nilda');mod({cor:5});}
- else{rm('nilda');await say('narr','Nilda se te escapó. Dicen que la vieron en la fotocopiadora, en la cantina y en otra dimensión, todo al mismo tiempo.');mod({cor:-10});}
+ if(r){await say('nilda','Hola. Tu justificación fue recibida. La respuesta llega en 5 a 7 días hábiles... o 30. Depende.');
+  await say('nilda','Ah, y el certificado tiene que ser original, sellado y firmado. ...Bueno, este tiene todo. Qué raro.');
+  await say('player','¡Muchas gracias, Nilda!');await say('nilda','¿Gracias de qué? Ah, sí. Chau.');rm('nilda');mod({cor:5,asis:5});await say('narr','Ausencia justificada. Tu asistencia sube un poquito. Milagro administrativo.');}
+ else{rm('nilda');await say('narr','Nilda se te escapó. Dicen que la vieron en la fotocopiadora, en la cantina y en otra dimensión, todo al mismo tiempo. Tu ausencia sigue injustificada.');mod({cor:-10,asis:-5});}
 }
 async function capTEHM(){
  await card('JUEVES · Alerta meteorológica','TEHM I: Taller de Entrenamiento de Habilidades Médicas');
