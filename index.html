@@ -98,9 +98,9 @@ function mod(o){const L={cor:'🧠 Cordura',plata:'💸',asis:'📋 Asistencia'}
  S.cor=clamp(S.cor,0,100);S.asis=clamp(S.asis,0,100);S.plata=Math.max(0,S.plata);upd();}
 
 // ================== AUDIO ==================
-let AC=null,master,musicBus,noiseBuf,muted=false;
+let AC=null,master,musicBus,noiseBuf,muted=store.get('lideres_mute','0')=='1';
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return}
- master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);
+ master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);
  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;musicBus=AC.createGain();musicBus.gain.value=.16;musicBus.connect(lp);lp.connect(master);
  noiseBuf=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  nextT=AC.currentTime+.15;setInterval(sched,90);}
@@ -125,7 +125,9 @@ function sched(){if(!AC)return;const e=60/70/2;
    g.gain.setValueAtTime(.05,nextT);g.gain.exponentialRampToValueAtTime(.0001,nextT+.05);n.connect(hp);hp.connect(g);g.connect(musicBus);n.start(nextT);n.stop(nextT+.06);}
   if(Math.random()<.28&&s!=7)tone(mtof(pick([72,74,76,79,81,84])),e*1.6,'triangle',.05,t0,null,musicBus);
   nextT+=e;step++;}}
-$('mute').onclick=e=>{e.stopPropagation();initAudio();muted=!muted;if(master)master.gain.value=muted?0:.8;$('mute').textContent=muted?'🔇':'🔊';};
+$('mute').textContent=muted?'🔇':'🔊';
+addEventListener('pointerdown',()=>{if(AC&&AC.state=='suspended')AC.resume();},true);
+$('mute').onclick=e=>{e.stopPropagation();initAudio();muted=!muted;if(master)master.gain.value=muted?0:.8;$('mute').textContent=muted?'🔇':'🔊';store.set('lideres_mute',muted?'1':'0');};
 
 // ================== PERSONAJES ==================
 const SKINS=['#f1c27d','#e0ac69','#c68642','#f3cfa6','#d9a066'],HAIRS=['#1b1b1b','#3b2a1a','#7a3b1b','#c48a3a','#2b1a10'];
@@ -465,9 +467,11 @@ function card(t,s,ms=2300){return new Promise(res=>{const el=$('card');el.innerH
 $('dlg').addEventListener('click',()=>{if(advance)advance();});
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
  if(mg){if(!mg.over&&mg.tap)mg.tap(x,y);return;}if(scene.vicky&&hitVicky(x,y))return;if(advance)advance();});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointerup',()=>{if(mg&&mg.release)mg.release();});addEventListener('pointercancel',()=>{if(mg&&mg.release)mg.release();});
 addEventListener('keyup',e=>{if(mg&&mg.keyup)mg.keyup(e.key);});
 addEventListener('keydown',e=>{const ae=document.activeElement;if(ae&&ae.tagName=='INPUT')return;
+ if(e.key==' '||e.key=='Enter'){const cd=$('card');if(cd.style.display=='flex'){e.preventDefault();cd.click();return;}const ov=document.getElementById('recopi');if(ov){e.preventDefault();ov.click();return;}}
  if(mg){if(e.repeat&&!mg.hold0)return;if(!mg.over&&mg.key)mg.key(e.key);if([' ','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();return;}
  if(numPick&&/^[1-4]$/.test(e.key)){numPick(+e.key-1);return;}
  if((e.key==' '||e.key=='Enter')&&advance){e.preventDefault();advance();}});
@@ -547,15 +551,15 @@ function mgBus(){return MG({title:'🚌 EL COLECTIVO LLENO',dur:25,
 // 3) LA PLATAFORMA
 const ERR=['Error 503: el servidor fue a tomar tereré','Error 404: tus notas no existen','Sesión expirada (duró 2 segundos)','Mantenimiento programado: siempre','Error 418: soy una tetera','Cargando... (desde 2019)','Contraseña incorrecta (era correcta)'];
 function mgF5(){return MG({title:'💻 LA PLATAFORMA',dur:25,ownMsg:true,
- desc:'Querés ver tu asistencia y tus notas. El sistema anda... a veces.\nTocá la pantalla (o ESPACIO) cuando la barra esté en la zona VERDE. Necesitás 3 aciertos.',
+ desc:'Querés ver tu asistencia y tus notas. El sistema anda... a veces.\nTocá la pantalla (o ESPACIO) cuando la barra esté en la zona VERDE. Necesitás 3 aciertos. Cada error te cuesta 2 segundos.',
  hint:'¡Tocá cuando esté en verde!',
- init(){this.p=0;this.d=1;this.hits=0;this.ok=false;this.newZone();},
+ init(){this.p=0;this.d=1;this.hits=0;this.ok=false;this.lock=0;this.newZone();},
  newZone(){this.zw=Math.max(.1,.24-this.hits*.06);this.zs=.08+Math.random()*(.84-this.zw);},
  hud(){return 'Conexión: '+this.hits+'/3'},
- update(dt){this.p+=this.d*dt*.85*(1+this.hits*.4);if(this.p>1){this.p=1;this.d=-1}if(this.p<0){this.p=0;this.d=1}},
- tap(){if(this.p>=this.zs&&this.p<=this.zs+this.zw){this.hits++;sfx.ok();this.ok=true;this.msg=['Iniciando sesión... ✔','Cargando menú... ✔','Abriendo notas... ✔'][this.hits-1];this.mt=1;
+ update(dt){this.lock-=dt;this.p+=this.d*dt*.85*(1+this.hits*.4);if(this.p>1){this.p=1;this.d=-1}if(this.p<0){this.p=0;this.d=1}},
+ tap(){if(this.lock>0)return;if(this.p>=this.zs&&this.p<=this.zs+this.zw){this.hits++;sfx.ok();this.ok=true;this.msg=['Iniciando sesión... ✔','Cargando menú... ✔','Abriendo notas... ✔'][this.hits-1];this.mt=1;
    if(this.hits>=3)endMG(this,true,'¡ENTRASTE AL SISTEMA!');else this.newZone();}
-  else{sfx.bad();this.ok=false;this.msg=pick(ERR);this.mt=1.4;}},
+  else{sfx.bad();this.ok=false;this.msg=pick(ERR)+' (-2 seg)';this.mt=1.4;this.lock=.8;this.t+=2;}},
  key(k){if(k==' '||k=='Enter')this.tap();},
  timeUp(){endMG(this,false,'ERROR 503 💀');},
  draw(){px(0,0,W,H,'#14234d');px(0,H-30,W,30,'#22335f');const L=W==320,x0=L?28:8,mw=W-2*x0,y0=L?26:50,mh=L?126:H-100;
@@ -769,15 +773,15 @@ function patCanvas(k,r){const key=k+'_'+r;if(_pat[key])return _pat[key];const cv
 function drawBlurPat(k,cx,cy,r,bs){const src=patCanvas(k,r),n=Math.max(4,Math.round(2*r/bs));_tiny.width=_tiny.height=n;const g=_tiny.getContext('2d');
  g.imageSmoothingEnabled=true;g.drawImage(src,0,0,n,n);c.imageSmoothingEnabled=false;c.drawImage(_tiny,cx-r,cy-r,2*r,2*r);}
 function mgMicro(){return MG({title:'🔬 HISTOLOGÍA: ENFOCÁ EL MICROSCOPIO',dur:30,ownMsg:true,
- desc:'La Dra. Sole quiere que identifiques 3 tejidos. La perilla de enfoque se mueve sola: tocá (o ESPACIO) cuando la imagen esté NÍTIDA (marca verde).',
+ desc:'La Dra. Sole quiere que identifiques 3 tejidos. La perilla de enfoque se mueve sola: tocá (o ESPACIO) cuando la imagen esté NÍTIDA (marca verde). Cada error te cuesta 2 segundos.',
  hint:'¡Tocá cuando esté enfocado!',
- init(){this.p=0;this.d=1;this.hits=0;this.rv=0;this.newT();},
+ init(){this.p=0;this.d=1;this.hits=0;this.rv=0;this.lock=0;this.newT();},
  newT(){this.tg=.15+Math.random()*.7;this.k=this.hits%4;},
  hud(){return 'Tejidos: '+this.hits+'/3'},
- update(dt){if(this.rv>0){this.rv-=dt;this.t-=dt;if(this.rv<=0){if(this.hits>=3)endMG(this,true,'¡TEJIDOS IDENTIFICADOS!');else this.newT();}return;}
+ update(dt){this.lock-=dt;if(this.rv>0){this.rv-=dt;this.t-=dt;if(this.rv<=0){if(this.hits>=3)endMG(this,true,'¡TEJIDOS IDENTIFICADOS!');else this.newT();}return;}
   this.p+=this.d*dt*.42*(1+this.hits*.2);if(this.p>1){this.p=1;this.d=-1}if(this.p<0){this.p=0;this.d=1}},
- tap(){if(this.rv>0)return;if(Math.abs(this.p-this.tg)<.08){sfx.ok();this.ok=1;this.p=this.tg;this.msg='✔ '+TEJ[this.k];this.mt=2.6;this.hits++;this.rv=2.6;}
-  else{sfx.bad();this.ok=0;this.msg='Todo borroso... 😵‍💫';this.mt=.9;}},
+ tap(){if(this.rv>0||this.lock>0)return;if(Math.abs(this.p-this.tg)<.08){sfx.ok();this.ok=1;this.p=this.tg;this.msg='✔ '+TEJ[this.k];this.mt=2.6;this.hits++;this.rv=2.6;}
+  else{sfx.bad();this.ok=0;this.msg='Todo borroso... 😵‍💫 (-2 seg)';this.mt=.9;this.lock=.8;this.t+=2;}},
  key(k){if(k==' '||k=='Enter')this.tap();},
  timeUp(){endMG(this,false,'SE TERMINÓ EL PRÁCTICO 🔬');},
  draw(){const L=W==320;px(0,0,W,H,'#1b2238');const cx=W/2,cy=L?90:H*.42,r=L?60:82;
@@ -1028,7 +1032,7 @@ async function capMartes(){
 }
 async function recopi(){const qs=MATS.find(m=>m.k=='morfo').qs;
  const items=qs.map((q,i)=>`<b>${i+1})</b> ${q.q.replace(/^\(.*?\) /,'')}<br>&nbsp;&nbsp;➜ <b style="color:#1f5eff">${q.a.find(a=>a[1])[0]}</b>${q.hard?' <span style="color:#d33">(¡la re difícil!)</span>':''}`).join('<br><br>');
- sfx.ok();await new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(11,31,74,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;cursor:pointer;overflow:auto';
+ sfx.ok();await new Promise(res=>{const d=document.createElement('div');d.id='recopi';d.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(11,31,74,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;cursor:pointer;overflow:auto';
   d.innerHTML=`<div style="font-family:'Press Start 2P',monospace;color:#fff;font-size:clamp(13px,3vw,22px);text-shadow:3px 3px 0 #1f5eff">📄 RECOPI MORFO</div><div style="background:#fffbe6;color:#0b1f4a;border:3px solid #c9b46a;border-radius:4px;padding:10px 14px;text-align:left;font-size:clamp(17px,2.6vw,23px);line-height:1.15;max-width:600px;transform:rotate(-1deg)">${items}<br><br><i style="color:#8a7a3a">Recopilado por generaciones de Líderes. Hecho con amor y sin dormir. — L.</i></div><div style="color:#cfe3ff;font-size:clamp(15px,2.2vw,20px)">(tocá para guardarla)</div>`;
   d.onclick=()=>{sfx.click();d.remove();res();};document.body.appendChild(d);});}
 async function capBiblio(){
@@ -1041,7 +1045,8 @@ async function capBiblio(){
  await say('sofi','Yo no duermo hace 3 días. Ya no sé qué ruidos son reales.');
  await say('narr','Los ruidos salen de los estantes. Seguí el patrón para encontrar el origen.');
  const r=await runMini(mgSimon());
- if(r){S.lib=true;sc('biblioteca',[['player',110],['lucas',190],['vicky',250]],'biblioteca');
+ if(r){S.lib=true;sc('biblioteca',[['player',110],['lucas',190],['vicky',250]]);
+  if(!S.vf.biblioteca){S.vf.biblioteca=1;S.vicky++;upd();sfx.meow();toast(`🐱 ¡Encontraste a Vicky! (${S.vicky}/5)`,'good');mod({cor:5});}
   await say('lucas','Ah... hola. Soy Lucas.');
   await say('player','¡¿LUCAS?! ¡El que nunca tiene asistencia!');
   await say('lucas','Vivo acá desde el primer semestre, man. Estudio todo el día. Nunca salgo a clase... por eso nunca tengo presente.');
@@ -1232,13 +1237,13 @@ const MATS=[
    {q:'¿Dónde se ubican las manos para las compresiones?',a:[['En el centro del pecho',1],['En el abdomen',0],['En el cuello',0],['En el hombro izquierdo',0]]},
    {q:'Antes de empezar la RCP, ¿qué es lo primero?',a:[['Verificar que la escena sea segura y pedir ayuda',1],['Sacarle una foto',0],['Darle agua',0],['Esperar a que se despierte',0]]}],
   ok:'¡Aprobado! Ya podés salvar vidas. Y a Roberto.',ko:'Uy... Roberto no lo logró esta vez. Recuperatorio, pero tranqui.'},
- {k:'clinica',n:'Clínica Comunitaria I',day:'LUNES · Semana 2',prof:'barco',cl:'clinica',
+ {k:'clinica',n:'Clínica Comunitaria I',day:'LUNES (semana siguiente)',prof:'barco',cl:'clinica',
   hi:'Examen fácil. Como el de colesterol de tu papá después de las fiestas: todos sabemos cómo va a salir. 😏',
   qs:[{q:'La Atención Primaria de la Salud (APS) es...',a:[['El primer contacto de la gente con el sistema de salud, cerca de su comunidad',1],['Solo la terapia intensiva',0],['Atender únicamente a personas ricas',0],['La cirugía de alta complejidad',0]]},
    {q:'¿Cuál es un ejemplo de promoción de la salud?',a:[['Una charla sobre alimentación saludable en una escuela',1],['Un trasplante de riñón',0],['Una resonancia a todos "por las dudas"',0],['Automedicarse',0]]},
    {q:'Vacunar a la población para evitar una enfermedad es...',a:[['Prevención primaria',1],['Rehabilitación',0],['Cuidados paliativos',0],['Una cirugía',0]]}],
   ok:'¡Aprobado! Te ganaste una empanada. Una sola, eh, que después hablamos de colesterol.',ko:'No llegó. Pero tranqui: en APS siempre hay segunda oportunidad. Como la dieta, que empieza siempre el lunes.'},
- {k:'dp',n:'Desarrollo Personal',day:'MARTES · Semana 2',prof:'cortez',cl:'dp',
+ {k:'dp',n:'Desarrollo Personal',day:'MARTES (semana siguiente)',prof:'cortez',cl:'dp',
   hi:'¡Hola! Respiren. Es re fácil. Nadie se va a aplazar... creo. 😊',
   qs:[{q:'Si te sentís muy mal o con mucha ansiedad, ¿qué es mejor?',a:[['Pedir ayuda y hablar con alguien de confianza',1],['Guardártelo para siempre',0],['Estudiar 19 horas seguidas',0],['Tomar 6 energizantes',0]]},
    {q:'¿Qué ayuda al bienestar mental?',a:[['Dormir bien, moverse y descansar',1],['No dormir nunca',0],['Comer solo café',0],['Ver el grupo del curso a las 3 AM',0]]},
