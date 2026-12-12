@@ -144,7 +144,7 @@ const CH={
  sole:{name:'Dra. Sole',col:'#ffd0a8',look:{skin:'#f3cfa6',hair:'#7b4a2a',hs:'long',shirt:'#1f5eff',pants:'#22325a',glasses:1,coat:1,seed:2.6}},
  nilda:{name:'Nilda 📎',col:'#ffb3b3',look:{skin:'#f3cfa6',hair:'#c4512a',hs:'long',shirt:'#6fa8ff',pants:'#22325a',phone:1,seed:3.1}},
  socio:{name:'Dra. Mari 💻',col:'#ffb0c0',look:{skin:'#f3cfa6',hair:'#9aa3b2',hs:'bun',shirt:'#7a2e3a',pants:'#2b2b2b',glasses:1,seed:1.2}},
- ara:{name:'Dra. Ara 😠',col:'#ffb0a0',look:{skin:'#e0ac69',hair:'#1b1b1b',hs:'bun',shirt:'#3a3f55',pants:'#22253a',glasses:1,coat:1,angry:1,seed:.9}},
+ ara:{name:'Dra. Ada 😠',col:'#ffb0a0',look:{skin:'#e0ac69',hair:'#1b1b1b',hs:'bun',shirt:'#3a3f55',pants:'#22253a',glasses:1,coat:1,angry:1,seed:.9}},
  lara:{name:'Dra. Lara 🧬',col:'#d8e0ff',look:{skin:'#f3cfa6',hair:'#dfe3ea',hs:'long',shirt:'#6f7fa8',pants:'#2b3350',coat:1,tall:1,seed:2.9}},
  ramon:{name:'Dr. Ramón 🦴',col:'#c8e6ff',look:{skin:'#7a4a22',hair:'#141414',hs:'buzz',shirt:'#2b6cb0',pants:'#3d5f94',polo:1,tall:1,shoes:'#4a2c16',seed:1.4}},
  josias:{name:'Dr. Josias 🫀',col:'#b8ffe8',look:{skin:'#e0ac69',hair:'#3b2a1a',hs:'short',shirt:'#3fa7a0',pants:'#3fa7a0',tall:1,chubby:1,bags:1,seed:.3}},
@@ -668,9 +668,9 @@ function mgIngles(){return MG({title:'🇺🇸 EXAMEN DE EXONERACIÓN',dur:30,
 // ===== CLASES: helpers =====
 function lids(z){const lid=Math.max(0,(z-25)/75)*H*.5;c.globalAlpha=.92;px(0,0,W,lid,'#0b0f1c');px(0,H-lid,W,lid,'#0b0f1c');c.globalAlpha=1;}
 
-// 8) BIOQUÍMICA: NO TE DUERMAS (Dra. Ara)
+// 8) BIOQUÍMICA: NO TE DUERMAS (Dra. Ada)
 function mgDormir(){return MG({title:'😴 NO TE DUERMAS EN BIOQUÍMICA',dur:25,
- desc:'La clase es eterna y te vas durmiendo. Tocá la pantalla (o ESPACIO) para despabilarte.\nSi la Dra. Ara se da vuelta y te ve con los ojos cerrándose... te echa de clase. 😡',
+ desc:'La clase es eterna y te vas durmiendo. Tocá la pantalla (o ESPACIO) para despabilarte.\nSi la Dra. Ada se da vuelta y te ve con los ojos cerrándose... te echa de clase. 😡',
  hint:'¡Tocá para no dormirte! Ojo cuando se da vuelta.',
  init(){this.z=10;this.st='board';this.stT=2.5;},
  hud(){return 'Sueño: '+Math.round(this.z)+'%'},
@@ -940,18 +940,18 @@ async function cap1(){
 }
 const BD_BIOQ=['BIOQUÍMICA I','Ciclo de Krebs','(diapositiva 1 de 340)'];
 async function capBioq(){
- await card('LUNES · 10:00','Bioquímica I con la Dra. Ara');
+ await card('LUNES · 10:00','Bioquímica I con la Dra. Ada');
  sc('aula',[['tomi',60],['sofi',130],['player',200]],'aula');scene.args=[BD_BIOQ];
  await say('sofi','Bro, me tomé tres cafés y un energizante. Hoy no me duermo ni a palos.');
  await say('tomi','Nde, ¿Krebs es el profe o el tema?');
  sc('aula',[['player',80],['ara',230]],'aula');scene.args=[BD_BIOQ];
  if(S.late){await say('ara','¿Recién llegás? La clase empieza a las 10:00. Son las 10:01. Sentate. Y que no se repita.');mod({asis:-5});}
- await say('ara','Soy la Dra. Ara. Reglas: celular guardado, boca cerrada y ojos ABIERTOS. Al que se duerme, lo saco de clase. No es chiste.');
+ await say('ara','Soy la Dra. Ada. Reglas: celular guardado, boca cerrada y ojos ABIERTOS. Al que se duerme, lo saco de clase. No es chiste.');
  await say('player','¡Tranqui, doctora! ¡Me encanta la bioquímica!');
  await say('ara','Eso dicen todos el primer día. Empezamos: diapositiva 1 de 340. 😠');
  const r=await runMini(mgDormir());S.cls.bioq=r;
  sc('aula',[['player',80],['ara',230]],'aula');scene.args=[BD_BIOQ];
- if(r){await say('ara','Mmm. Aguantaste. Te estoy mirando, eh. 😠');await say('narr','La Dra. Ara casi sonrió. Casi. Testigos dicen que fue un bostezo.');mod({cor:5});}
+ if(r){await say('ara','Mmm. Aguantaste. Te estoy mirando, eh. 😠');await say('narr','La Dra. Ada casi sonrió. Casi. Testigos dicen que fue un bostezo.');mod({cor:5});}
  else{await say('ara','¡AFUERA! Si querés dormir, andá a tu casa. Ausente.');sc('pasillo',[['tomi',60],['player',130]],'pasillo');
   await say('narr','Te echaron de Bioquímica en la primera semana. Un clásico.');
   await say('tomi','Nde, bienvenido al club. A mí me echó por bostezar fuerte.');mod({asis:-10,cor:-5});}
